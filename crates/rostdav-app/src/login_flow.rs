@@ -161,10 +161,7 @@ impl AppState {
         ticket: &str,
     ) -> Option<SecondStepOptions> {
         let user_id = self.second_factor_ticket_user(ticket, login_token)?;
-        Some(SecondStepOptions {
-            totp: self.inner.db.totp_enabled(user_id).await.ok()?,
-            phone: self.inner.db.mfa_active_device_count(user_id).await.ok()? > 0,
-        })
+        Some(self.second_step_options_of(user_id).await)
     }
 
     /// The phone step of the flow: starts the challenge. The flow must still be open.
