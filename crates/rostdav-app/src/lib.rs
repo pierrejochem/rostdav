@@ -103,6 +103,8 @@ struct Inner {
     /// Push sign-in approval: failed registrations per address and enrollment tokens per user,
     /// five in 15 minutes each (ADR 0014).
     mfa_limiter: ratelimit::RateLimiter,
+    /// Sign-in approvals started per user, as configured (`[mfa] challenge_limit`).
+    mfa_challenge_limiter: ratelimit::RateLimiter,
     /// Trusted attestation roots that replace Google's in tests.
     mfa_roots: std::sync::Mutex<Option<Vec<Vec<u8>>>>,
     /// How phones are woken for a new challenge (ADR 0014).
@@ -237,6 +239,7 @@ impl AppState {
                     5,
                     std::time::Duration::from_secs(15 * 60),
                 ),
+                mfa_challenge_limiter: MfaConfig::default().challenge_limiter(),
                 mfa_roots: std::sync::Mutex::new(None),
                 mfa_push: std::sync::RwLock::new(Arc::new(push_mfa::NoopPush)),
                 instance_id,
@@ -264,6 +267,7 @@ impl AppState {
     fn reconfigured(&self, config: AppConfig) -> Self {
         // Called during start-up, before the state is shared.
         let old = &*self.inner;
+        let challenges = config.mfa.challenge_limiter();
         Self {
             inner: Arc::new(Inner {
                 db: old.db.clone(),
@@ -280,6 +284,7 @@ impl AppState {
                     5,
                     std::time::Duration::from_secs(15 * 60),
                 ),
+                mfa_challenge_limiter: challenges,
                 mfa_roots: std::sync::Mutex::new(None),
                 mfa_push: std::sync::RwLock::new(
                     old.mfa_push

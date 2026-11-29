@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **The sign-in approval limit is a setting**: `[mfa] challenge_limit` (default 5, 1 to 100) and `challenge_limit_minutes` (default 15, 1 to 1440). Five approvals in 15 minutes per user, approved ones included, gave "Too many requests" in ordinary use; raise it when people sign in often. The defaults are unchanged. Blocks are still listed on Administration › Security and can be lifted there (ADR 0014, amendment 2026-11-29).
+
 ### Fixed
 
 - **A second sign-in tab no longer breaks the first one**: opening the sign-in page, the second step, the phone number page or a public link password page in another tab replaced the anonymous form cookie, so the first tab's form (or its automatic phone sign-in) was refused with "The form could not be verified". A well-formed cookie the browser already has is now kept.

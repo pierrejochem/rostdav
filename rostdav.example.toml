@@ -65,6 +65,11 @@ data_dir = "./data"
 # challenge_ttl_seconds = 90
 # Seconds an enrollment QR code stays valid (60 to 900, default 300).
 # enroll_ttl_seconds = 300
+# Sign-in approvals one user may start within challenge_limit_minutes (1 to 100, default 5).
+# Every approval counts; the limit keeps a stolen password from flooding a phone with prompts.
+# challenge_limit = 5
+# The window of challenge_limit in minutes (1 to 1440, default 15).
+# challenge_limit_minutes = 15
 # Service identifier signed into every challenge (A-Z a-z 0-9 . _ -, up to 64 characters).
 # audience = "rostdav"
 # "required": a phone must prove a hardware-backed key when it registers.

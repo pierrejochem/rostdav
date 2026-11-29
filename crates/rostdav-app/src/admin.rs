@@ -327,6 +327,10 @@ impl AppState {
             (self.inner.limiter.blocked(), LockoutKind::Password),
             (self.inner.totp_limiter.blocked(), LockoutKind::SecondFactor),
             (self.inner.mfa_limiter.blocked(), LockoutKind::Phone),
+            (
+                self.inner.mfa_challenge_limiter.blocked(),
+                LockoutKind::Phone,
+            ),
         ] {
             for (key, secs_left) in list {
                 if let Some((scope, who)) = key.split_once(':') {
@@ -359,7 +363,11 @@ impl AppState {
         match kind {
             LockoutKind::Password => self.inner.limiter.clear(key),
             LockoutKind::SecondFactor => self.inner.totp_limiter.clear(key),
-            LockoutKind::Phone => self.inner.mfa_limiter.clear(key),
+            LockoutKind::Phone => {
+                // the keys of the two phone limiters never overlap
+                self.inner.mfa_limiter.clear(key);
+                self.inner.mfa_challenge_limiter.clear(key);
+            }
         }
         self.audit(&actor.name(), "admin.unlocked", key, None, json!({}))
             .await;

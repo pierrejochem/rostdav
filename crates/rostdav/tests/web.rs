@@ -6388,3 +6388,15 @@ async fn a_second_sign_in_tab_does_not_break_the_first_tabs_form() {
     .await;
     assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.text());
 }
+
+#[tokio::test]
+async fn the_sign_in_approval_limit_comes_from_the_configuration() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut cfg = Config::default();
+    cfg.storage.data_dir = dir.path().join("data");
+    cfg.mfa.challenge_limit = 7;
+    cfg.mfa.challenge_limit_minutes = 3;
+    let state = rostdav::build_state(&cfg).await.expect("state");
+    let m = state.mfa_cfg();
+    assert_eq!((m.challenge_limit, m.challenge_limit_window_secs), (7, 180));
+}

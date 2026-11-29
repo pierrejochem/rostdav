@@ -70,6 +70,8 @@ pub async fn build_state(cfg: &config::Config) -> anyhow::Result<AppState> {
                 config::MfaAttestation::Required => rostdav_app::AttestationPolicy::Required,
                 config::MfaAttestation::Off => rostdav_app::AttestationPolicy::Off,
             },
+            challenge_limit: cfg.mfa.challenge_limit,
+            challenge_limit_window_secs: u64::from(cfg.mfa.challenge_limit_minutes) * 60,
         })
         // what the file and the environment leave open can be changed in the web interface
         .with_locked_settings(cfg.set_explicitly.iter().cloned())
