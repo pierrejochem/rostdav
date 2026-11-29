@@ -5654,6 +5654,10 @@ async fn approve_then_finish_opens_a_session() {
     let id = challenge_id_of(&page);
     assert!(page.contains("/static/phone.js") && page.contains("data-status-url"));
     assert!(
+        page.contains("data-login-url=\"/login\""),
+        "a run-out sign-in goes to the sign-in page"
+    );
+    assert!(
         page.contains("class=\"phone-number\""),
         "the number is shown"
     );
@@ -5880,6 +5884,10 @@ async fn flow_with_a_phone_offers_it_and_grants_after_approval() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text());
     let page = r.text();
     assert!(page.contains("class=\"phone-number\"") && page.contains("/static/phone.js"));
+    assert!(
+        page.contains(&format!("data-login-url=\"{}\"", s.url)),
+        "a run-out sign-in starts the flow page again: {page}"
+    );
     let id = challenge_id_of(&page);
     let status_url = flow_status_url(&page);
     let st = send(&e, "GET", &status_url, &[], Body::empty()).await;

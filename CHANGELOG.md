@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Fixed
 
 - **A second sign-in tab no longer breaks the first one**: opening the sign-in page, the second step, the phone number page or a public link password page in another tab replaced the anonymous form cookie, so the first tab's form (or its automatic phone sign-in) was refused with "The form could not be verified". A well-formed cookie the browser already has is now kept.
+- **The phone sign-in page stops waiting when the sign-in has run out**: once the password step's ticket expired, the status request answered 401 and the page kept asking every two seconds without end. It now goes to the sign-in page on 401 (the Login Flow v2 page starts the flow page again) and back to the second step when the request is gone (404, 410). The script has tests (`node --test`, part of `just check` and CI).
 
 ## [0.11.0] - 2026-11-15
 

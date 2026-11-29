@@ -479,6 +479,7 @@ async fn phone_action(
                         action: "",
                         hidden: &hidden,
                         back_href: &back,
+                        login_href: &back,
                     },
                 );
                 let mut r = crate::layout::bare_with(
