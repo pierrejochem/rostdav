@@ -194,9 +194,15 @@ impl AppState {
         }
     }
 
-    /// For the anonymous sign-in form: a random cookie value and the form value derived from it.
-    pub fn login_csrf_issue(&self) -> (String, String) {
-        let cookie = random_token(32);
+    /// For the anonymous sign-in forms: the cookie value and the form value derived from it. A
+    /// well-formed cookie the browser already sends is kept, so opening a second tab does not
+    /// invalidate the form of the first; otherwise a new random value is issued.
+    pub fn login_csrf_issue(&self, current: &str) -> (String, String) {
+        let cookie = if current.len() == 32 && current.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            current.to_owned()
+        } else {
+            random_token(32)
+        };
         let form = mac(&self.inner.server_key, &["login-csrf", &cookie]);
         (cookie, form)
     }
@@ -508,11 +514,26 @@ mod tests {
         assert!(st.web_check_csrf(1, &t).is_ok());
         assert!(st.web_check_csrf(2, &t).is_err());
         assert!(st.web_check_csrf(1, "").is_err());
-        let (cookie, form) = st.login_csrf_issue();
+        let (cookie, form) = st.login_csrf_issue("");
         assert!(st.login_csrf_check(&cookie, &form).is_ok());
         assert!(st.login_csrf_check(&cookie, "x").is_err());
-        let (other, _) = st.login_csrf_issue();
+        let (other, _) = st.login_csrf_issue("");
         assert!(st.login_csrf_check(&other, &form).is_err());
+    }
+
+    #[tokio::test]
+    async fn login_csrf_keeps_a_well_formed_cookie_and_replaces_anything_else() {
+        let (_d, st) = state().await;
+        let (cookie, form) = st.login_csrf_issue("");
+        let (again, form2) = st.login_csrf_issue(&cookie);
+        assert_eq!(again, cookie);
+        assert_eq!(form2, form);
+        for bad in ["short", &"a".repeat(33), &format!("{};x", &cookie[..30])] {
+            let (fresh, _) = st.login_csrf_issue(bad);
+            assert_ne!(fresh, bad);
+            assert_eq!(fresh.len(), 32);
+            assert!(fresh.bytes().all(|b| b.is_ascii_alphanumeric()));
+        }
     }
 
     #[tokio::test]

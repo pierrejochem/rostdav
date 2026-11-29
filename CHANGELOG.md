@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **A second sign-in tab no longer breaks the first one**: opening the sign-in page, the second step, the phone number page or a public link password page in another tab replaced the anonymous form cookie, so the first tab's form (or its automatic phone sign-in) was refused with "The form could not be verified". A well-formed cookie the browser already has is now kept.
+
 ## [0.11.0] - 2026-11-15
 
 ### Changed

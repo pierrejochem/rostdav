@@ -130,7 +130,7 @@ fn login_form(
     status: StatusCode,
     headers: &HeaderMap,
 ) -> Response {
-    let (cookie, form) = state.login_csrf_issue();
+    let (cookie, form) = crate::session::login_csrf(state, headers);
     let err = error
         .map(|e| format!("<div class=\"notice\" role=\"alert\">{}</div>", esc(e)))
         .unwrap_or_default();

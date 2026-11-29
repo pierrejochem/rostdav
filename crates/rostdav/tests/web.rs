@@ -6360,3 +6360,23 @@ async fn pressing_send_twice_in_the_browser_does_not_start_a_second_approval() {
         1
     );
 }
+
+#[tokio::test]
+async fn a_second_sign_in_tab_does_not_break_the_first_tabs_form() {
+    let e = env().await;
+    let first = send(&e, "GET", "/login", &[], Body::empty()).await;
+    let lc = first.cookie("rostdav_login").expect("login cookie");
+    let csrf = extract_csrf(&first.text());
+    // the second tab sends the browser's cookie and may set a new one, which the browser keeps
+    let second = get(&e, "/login", &lc).await;
+    assert_eq!(second.status, StatusCode::OK);
+    let jar = second.cookie("rostdav_login").unwrap_or(lc);
+    let r = post_form(
+        &e,
+        "/login",
+        &jar,
+        &[("csrf", &csrf), ("user", "anna"), ("password", PW)],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.text());
+}

@@ -186,7 +186,7 @@ fn number_page(
     lang: Lang,
     c: &rostdav_app::LoginChallenge,
 ) -> Response {
-    let (cookie, csrf) = state.login_csrf_issue();
+    let (cookie, csrf) = crate::session::login_csrf(state, headers);
     let status_url = format!("/login/2fa/phone/status?id={}", esc(&c.challenge_id));
     let body = number_card(
         lang,

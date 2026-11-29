@@ -15,6 +15,12 @@ pub const LOGIN_COOKIE: &str = "rostdav_login";
 /// Proof of the password step while the second factor is outstanding (ADR 0007).
 pub const TWOFA_COOKIE: &str = "rostdav_2fa";
 
+/// The anonymous CSRF pair (cookie value, form value) for a sign-in form, keeping the cookie the
+/// browser already has.
+pub fn login_csrf(state: &AppState, headers: &HeaderMap) -> (String, String) {
+    state.login_csrf_issue(&cookie_value(headers, LOGIN_COOKIE).unwrap_or_default())
+}
+
 pub fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
     headers
         .get_all(header::COOKIE)
