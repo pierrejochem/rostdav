@@ -3,7 +3,7 @@
 use std::net::{IpAddr, Ipv4Addr};
 
 use super::testkit::{Phone, enrolled, fixed_key, spki_b64, state};
-use super::{ChallengeStatus, MfaError};
+use super::{ChallengeStatus, MfaError, SecondStepOptions};
 use crate::{AppState, now_secs};
 
 const IP: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
@@ -309,6 +309,52 @@ async fn second_step_options_report_what_the_user_can_use() {
     // a ticket of the Login Flow page is not one of the browser sign-in
     let tf = ticket(&st, p.user_id, "flowtoken");
     assert!(st.web_second_step_options(&tf).await.is_none());
+}
+
+#[test]
+fn a_database_error_offers_both_methods_instead_of_hiding_the_phone() {
+    use super::login::options_from;
+    fn down<T>() -> rostdav_core::Result<T> {
+        Err(rostdav_core::Error::internal(std::io::Error::other(
+            "database is down",
+        )))
+    }
+    assert_eq!(
+        options_from(Ok(false), Ok(1)),
+        SecondStepOptions {
+            totp: false,
+            phone: true
+        }
+    );
+    assert_eq!(
+        options_from(Ok(true), Ok(0)),
+        SecondStepOptions {
+            totp: true,
+            phone: false
+        }
+    );
+    // a phone-only user must not be left with a code form only
+    assert_eq!(
+        options_from(Ok(false), down()),
+        SecondStepOptions {
+            totp: false,
+            phone: true
+        }
+    );
+    assert_eq!(
+        options_from(down(), Ok(1)),
+        SecondStepOptions {
+            totp: true,
+            phone: true
+        }
+    );
+    assert_eq!(
+        options_from(down(), down()),
+        SecondStepOptions {
+            totp: true,
+            phone: true
+        }
+    );
 }
 
 #[tokio::test]

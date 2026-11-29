@@ -5654,6 +5654,10 @@ async fn approve_then_finish_opens_a_session() {
     let id = challenge_id_of(&page);
     assert!(page.contains("/static/phone.js") && page.contains("data-status-url"));
     assert!(
+        page.contains("data-login-url=\"/login\""),
+        "a run-out sign-in goes to the sign-in page"
+    );
+    assert!(
         page.contains("class=\"phone-number\""),
         "the number is shown"
     );
@@ -5880,6 +5884,10 @@ async fn flow_with_a_phone_offers_it_and_grants_after_approval() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text());
     let page = r.text();
     assert!(page.contains("class=\"phone-number\"") && page.contains("/static/phone.js"));
+    assert!(
+        page.contains(&format!("data-login-url=\"{}\"", s.url)),
+        "a run-out sign-in starts the flow page again: {page}"
+    );
     let id = challenge_id_of(&page);
     let status_url = flow_status_url(&page);
     let st = send(&e, "GET", &status_url, &[], Body::empty()).await;
@@ -6359,4 +6367,36 @@ async fn pressing_send_twice_in_the_browser_does_not_start_a_second_approval() {
             .len(),
         1
     );
+}
+
+#[tokio::test]
+async fn a_second_sign_in_tab_does_not_break_the_first_tabs_form() {
+    let e = env().await;
+    let first = send(&e, "GET", "/login", &[], Body::empty()).await;
+    let lc = first.cookie("rostdav_login").expect("login cookie");
+    let csrf = extract_csrf(&first.text());
+    // the second tab sends the browser's cookie and may set a new one, which the browser keeps
+    let second = get(&e, "/login", &lc).await;
+    assert_eq!(second.status, StatusCode::OK);
+    let jar = second.cookie("rostdav_login").unwrap_or(lc);
+    let r = post_form(
+        &e,
+        "/login",
+        &jar,
+        &[("csrf", &csrf), ("user", "anna"), ("password", PW)],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.text());
+}
+
+#[tokio::test]
+async fn the_sign_in_approval_limit_comes_from_the_configuration() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut cfg = Config::default();
+    cfg.storage.data_dir = dir.path().join("data");
+    cfg.mfa.challenge_limit = 7;
+    cfg.mfa.challenge_limit_minutes = 3;
+    let state = rostdav::build_state(&cfg).await.expect("state");
+    let m = state.mfa_cfg();
+    assert_eq!((m.challenge_limit, m.challenge_limit_window_secs), (7, 180));
 }

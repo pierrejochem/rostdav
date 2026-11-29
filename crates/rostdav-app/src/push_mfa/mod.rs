@@ -63,6 +63,10 @@ pub struct MfaConfig {
     /// Service identifier that is part of every signed challenge message.
     pub audience: String,
     pub attestation: AttestationPolicy,
+    /// How many sign-in approvals one user may start inside the window.
+    pub challenge_limit: u32,
+    /// The window of `challenge_limit`.
+    pub challenge_limit_window_secs: u64,
 }
 
 impl Default for MfaConfig {
@@ -72,7 +76,18 @@ impl Default for MfaConfig {
             enroll_ttl_secs: 300,
             audience: "rostdav".into(),
             attestation: AttestationPolicy::Required,
+            challenge_limit: 5,
+            challenge_limit_window_secs: 15 * 60,
         }
+    }
+}
+
+impl MfaConfig {
+    pub(crate) fn challenge_limiter(&self) -> crate::ratelimit::RateLimiter {
+        crate::ratelimit::RateLimiter::new(
+            self.challenge_limit,
+            std::time::Duration::from_secs(self.challenge_limit_window_secs),
+        )
     }
 }
 
@@ -133,9 +148,12 @@ mod tests {
             enroll_ttl_secs: 120,
             audience: "x".into(),
             attestation: AttestationPolicy::Off,
+            challenge_limit: 3,
+            challenge_limit_window_secs: 60,
         });
         let c = st.mfa_cfg();
         assert_eq!((c.challenge_ttl_secs, c.enroll_ttl_secs), (30, 120));
         assert_eq!(c.attestation, AttestationPolicy::Off);
+        assert_eq!((c.challenge_limit, c.challenge_limit_window_secs), (3, 60));
     }
 }

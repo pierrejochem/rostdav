@@ -139,6 +139,8 @@ pub(crate) struct NumberCard<'a> {
     pub hidden: &'a str,
     /// Where "Use another method" and a denied or expired request lead.
     pub back_href: &'a str,
+    /// Where the page goes when the sign-in itself has run out (the status answers 401).
+    pub login_href: &'a str,
 }
 
 /// The card with the number, the waiting area (polled by `phone.js`) and the finish form.
@@ -152,7 +154,7 @@ pub(crate) fn number_card(
         "<div class=\"card\"><div class=\"stepline\"><span class=\"chip\">{}</span></div>\
          <div><h1>{}</h1><p>{}</p></div>\
          <p class=\"phone-number\">{}</p>\
-         <div class=\"phone-wait\" data-status-url=\"{}\" data-finish-form=\"phone-finish\" data-back-url=\"{}\">{}</div>\
+         <div class=\"phone-wait\" data-status-url=\"{}\" data-finish-form=\"phone-finish\" data-back-url=\"{}\" data-login-url=\"{}\">{}</div>\
          <form id=\"phone-finish\" method=\"post\" action=\"{}\">\
          <input type=\"hidden\" name=\"csrf\" value=\"{}\"><input type=\"hidden\" name=\"id\" value=\"{id}\">{}\
          <button class=\"primary\" type=\"submit\">{}</button></form>\
@@ -164,6 +166,7 @@ pub(crate) fn number_card(
         c.number,
         n.status_url,
         esc(n.back_href),
+        esc(n.login_href),
         esc(&t(lang, "Waiting for approval…")),
         esc(n.action),
         esc(n.csrf),
@@ -186,7 +189,7 @@ fn number_page(
     lang: Lang,
     c: &rostdav_app::LoginChallenge,
 ) -> Response {
-    let (cookie, csrf) = state.login_csrf_issue();
+    let (cookie, csrf) = crate::session::login_csrf(state, headers);
     let status_url = format!("/login/2fa/phone/status?id={}", esc(&c.challenge_id));
     let body = number_card(
         lang,
@@ -197,6 +200,7 @@ fn number_page(
             action: "/login/2fa/phone/finish",
             hidden: "",
             back_href: "/login/2fa",
+            login_href: "/login",
         },
     );
     let mut r = layout::bare_with(

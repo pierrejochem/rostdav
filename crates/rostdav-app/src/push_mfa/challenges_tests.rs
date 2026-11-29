@@ -27,7 +27,7 @@ fn dp(p: &Phone) -> DevicePrincipal {
 /// Every challenge counts against the user's limit; tests that make many lift it.
 fn unlimit(st: &AppState, user_id: i64) {
     st.inner
-        .mfa_limiter
+        .mfa_challenge_limiter
         .clear(&format!("mfa-challenge:{user_id}"));
 }
 
@@ -798,6 +798,47 @@ async fn create_is_rate_limited_per_user() {
         .await;
     assert!(matches!(r, Err(MfaError::RateLimited { .. })), "{r:?}");
     create(&st, &b, "l1").await;
+}
+
+#[tokio::test]
+async fn the_challenge_limit_follows_the_settings() {
+    let (_d, st) = state().await;
+    let st = st.with_mfa(crate::MfaConfig {
+        challenge_limit: 2,
+        ..crate::MfaConfig::default()
+    });
+    let a = enrolled(&st, "anna", "dev_a").await;
+    create(&st, &a, "l1").await;
+    create(&st, &a, "l2").await;
+    let r = st
+        .mfa_create_challenge(a.user_id, &a.id, "l9", "x", IP)
+        .await;
+    assert!(matches!(r, Err(MfaError::RateLimited { .. })), "{r:?}");
+}
+
+#[tokio::test]
+async fn a_blocked_sign_in_approval_is_listed_and_can_be_lifted() {
+    let (_d, st) = state().await;
+    let st = st.with_mfa(crate::MfaConfig {
+        challenge_limit: 1,
+        ..crate::MfaConfig::default()
+    });
+    let a = enrolled(&st, "anna", "dev_a").await;
+    create(&st, &a, "l1").await;
+    let key = format!("mfa-challenge:{}", a.user_id);
+    let locks = st.active_lockouts(&crate::Actor::Cli).await.expect("list");
+    let l = locks
+        .iter()
+        .find(|l| l.key == key)
+        .unwrap_or_else(|| panic!("{locks:?}"));
+    assert_eq!(
+        (l.kind, l.who.as_str()),
+        (crate::LockoutKind::Phone, "anna")
+    );
+    st.unlock(&crate::Actor::Cli, &key, crate::LockoutKind::Phone)
+        .await
+        .expect("unlock");
+    create(&st, &a, "l2").await;
 }
 
 #[tokio::test]

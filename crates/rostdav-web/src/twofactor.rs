@@ -151,7 +151,7 @@ async fn second_step_page(
     status: StatusCode,
 ) -> Response {
     let lang = accept_lang(headers);
-    let (cookie, csrf) = state.login_csrf_issue();
+    let (cookie, csrf) = crate::session::login_csrf(state, headers);
     let toggle = if recovery {
         "/login/2fa"
     } else {

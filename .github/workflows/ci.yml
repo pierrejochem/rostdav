@@ -30,6 +30,8 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace
+      - name: Script tests
+        run: node --test crates/rostdav-web/tests/js/phone.test.mjs
       - name: Smoke-Test
         run: |
           cargo build

@@ -26,14 +26,38 @@ pub struct SecondStepOptions {
     pub phone: bool,
 }
 
+/// The choices from the two lookups. A lookup that failed counts as available: the page then
+/// offers the method, and starting it checks again. Hiding it could leave a user with only a
+/// method they do not have (a phone-only user with the code form alone).
+pub(crate) fn options_from(
+    totp: rostdav_core::Result<bool>,
+    phones: rostdav_core::Result<i64>,
+) -> SecondStepOptions {
+    let totp = totp.unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "second step: authenticator lookup failed, offering it");
+        true
+    });
+    let phone = phones.map(|n| n > 0).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "second step: phone lookup failed, offering it");
+        true
+    });
+    SecondStepOptions { totp, phone }
+}
+
 impl AppState {
     /// The second-step choices behind a browser sign-in ticket; `None` if the ticket is not
     /// genuine, current and for the browser sign-in.
     pub async fn web_second_step_options(&self, ticket: &str) -> Option<SecondStepOptions> {
         let user_id = self.second_factor_ticket_user(ticket, "")?;
-        let totp = self.inner.db.totp_enabled(user_id).await.ok()?;
-        let phone = self.inner.db.mfa_active_device_count(user_id).await.ok()? > 0;
-        Some(SecondStepOptions { totp, phone })
+        Some(self.second_step_options_of(user_id).await)
+    }
+
+    /// The second-step choices of a user whose ticket checked out.
+    pub(crate) async fn second_step_options_of(&self, user_id: i64) -> SecondStepOptions {
+        options_from(
+            self.inner.db.totp_enabled(user_id).await,
+            self.inner.db.mfa_active_device_count(user_id).await,
+        )
     }
 
     /// Second step of a browser sign-in with an approved phone challenge: one session, once.

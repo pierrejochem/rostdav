@@ -82,6 +82,10 @@ pub struct Mfa {
     pub audience: String,
     /// Whether phones must attest a hardware-backed key.
     pub attestation: MfaAttestation,
+    /// Sign-in approvals one user may start within `challenge_limit_minutes` (1 to 100).
+    pub challenge_limit: u32,
+    /// The window of `challenge_limit` in minutes (1 to 1440).
+    pub challenge_limit_minutes: u32,
     /// Waking phones through Firebase Cloud Messaging. Off unless both keys are set.
     pub fcm: MfaFcm,
 }
@@ -103,6 +107,8 @@ impl Default for Mfa {
             enroll_ttl_seconds: 300,
             audience: "rostdav".into(),
             attestation: MfaAttestation::Required,
+            challenge_limit: 5,
+            challenge_limit_minutes: 15,
             fcm: MfaFcm::default(),
         }
     }
@@ -117,6 +123,14 @@ impl Mfa {
         anyhow::ensure!(
             (60..=900).contains(&self.enroll_ttl_seconds),
             "mfa.enroll_ttl_seconds must be between 60 and 900"
+        );
+        anyhow::ensure!(
+            (1..=100).contains(&self.challenge_limit),
+            "mfa.challenge_limit must be between 1 and 100"
+        );
+        anyhow::ensure!(
+            (1..=1440).contains(&self.challenge_limit_minutes),
+            "mfa.challenge_limit_minutes must be between 1 and 1440"
         );
         anyhow::ensure!(
             (1..=64).contains(&self.audience.len())
@@ -396,6 +410,7 @@ mod tests {
         assert_eq!(m.enroll_ttl_seconds, 300);
         assert_eq!(m.audience, "rostdav");
         assert_eq!(m.attestation, MfaAttestation::Required);
+        assert_eq!((m.challenge_limit, m.challenge_limit_minutes), (5, 15));
     }
 
     #[test]
@@ -403,12 +418,17 @@ mod tests {
         figment::Jail::expect_with(|jail| {
             jail.create_file(
                 "m.toml",
-                "[mfa]\nchallenge_ttl_seconds = 60\nattestation = \"off\"\n",
+                "[mfa]\nchallenge_ttl_seconds = 60\nattestation = \"off\"\n\
+                 challenge_limit = 20\nchallenge_limit_minutes = 5\n",
             )?;
             let cfg = Config::load(Some(Path::new("m.toml"))).map_err(|e| e.to_string())?;
             assert_eq!(cfg.mfa.challenge_ttl_seconds, 60);
             assert_eq!(cfg.mfa.attestation, MfaAttestation::Off);
             assert_eq!(cfg.mfa.enroll_ttl_seconds, 300);
+            assert_eq!(
+                (cfg.mfa.challenge_limit, cfg.mfa.challenge_limit_minutes),
+                (20, 5)
+            );
             Ok(())
         });
     }
@@ -420,6 +440,13 @@ mod tests {
             ("challenge_ttl_seconds = 301", "mfa.challenge_ttl_seconds"),
             ("enroll_ttl_seconds = 59", "mfa.enroll_ttl_seconds"),
             ("enroll_ttl_seconds = 901", "mfa.enroll_ttl_seconds"),
+            ("challenge_limit = 0", "mfa.challenge_limit"),
+            ("challenge_limit = 101", "mfa.challenge_limit"),
+            ("challenge_limit_minutes = 0", "mfa.challenge_limit_minutes"),
+            (
+                "challenge_limit_minutes = 1441",
+                "mfa.challenge_limit_minutes",
+            ),
             ("audience = \"\"", "mfa.audience"),
             ("audience = \"a b\"", "mfa.audience"),
             ("audience = \"a\\nb\"", "mfa.audience"),

@@ -39,7 +39,9 @@ async fn a_blocked_phone_and_a_blocked_address_are_listed() {
         st.inner
             .mfa_limiter
             .record_failure("mfa-register:192.0.2.7");
-        st.inner.mfa_limiter.record_failure("mfa-challenge:99");
+        st.inner
+            .mfa_challenge_limiter
+            .record_failure("mfa-challenge:99");
     }
     let root = admin(&st).await;
     let locks = st.active_lockouts(&Actor::Cli).await.expect("list");

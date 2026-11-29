@@ -138,6 +138,8 @@ Settings for approving sign-ins in the RustMFA app ([ADR 0014](adr/0014-push-mfa
 | `mfa.challenge_ttl_seconds` | 90 | Seconds a sign-in challenge can be answered (10 to 300). |
 | `mfa.enroll_ttl_seconds` | 300 | Seconds an enrollment QR code stays valid (60 to 900). |
 | `mfa.audience` | `rostdav` | Service identifier signed into every challenge: 1 to 64 characters of `A-Z a-z 0-9 . _ -`. Changing it invalidates challenges in flight. |
+| `mfa.challenge_limit` | 5 | Sign-in approvals one user may start within `mfa.challenge_limit_minutes` (1 to 100). Every approval counts, also an approved one. |
+| `mfa.challenge_limit_minutes` | 15 | The window of `mfa.challenge_limit` in minutes (1 to 1440). |
 | `mfa.attestation` | `required` | `required`: a phone must prove a hardware-backed key at registration. `off`: no check, for custom ROMs without Google key attestation. With `off`, a stolen enrollment QR code is enough to register software keys, so keep the enrollment time short. |
 | `mfa.fcm.project_id`, `mfa.fcm.service_account_file` | unset | Wake phones through Firebase Cloud Messaging. Both or neither. See below. |
 
@@ -151,7 +153,7 @@ A phone whose signed request fails five times in 15 minutes (wrong signature, un
 
 All of these blocks are listed on Administration › Security ("Address (phone enrollment)", "User (phone enrollment)", "User (sign-in approvals)", "Phone (signed requests)") and can be lifted there.
 
-A user can have five sign-in approvals started in 15 minutes (this keeps a stolen password from flooding a phone with prompts); further attempts are refused until the window ends. The approval screen shows the sign-in device name but no location: Rostdav has no IP geolocation.
+A user can have five sign-in approvals started in 15 minutes by default (`mfa.challenge_limit`, `mfa.challenge_limit_minutes`; this keeps a stolen password from flooding a phone with prompts); further attempts are refused with "Too many requests" until the window ends, and the block is listed on Administration › Security, where it can be lifted. Raise the limit when people sign in often, for example on several devices a day; keep it low enough that a stolen password cannot flood a phone. The approval screen shows the sign-in device name but no location: Rostdav has no IP geolocation.
 
 When a user revokes a phone, its open approvals end at once. Revoking the last phone of an account removes that account's push approval factor; Rostdav does not stop this, because a lost phone must be revocable. The audit log records `mfa.device_registered`, `mfa.device_revoked`, `mfa.key_rotated`, `mfa.push_token_updated` and the challenge events, with the user's name as the actor and never a key, token or signature.
 

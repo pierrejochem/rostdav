@@ -28,7 +28,7 @@ The metadata database is Turso Database (SQLite file format) behind `crates/rost
 ## Commands
 
 ```sh
-just check   # fmt --check, clippy -D warnings, test
+just check   # fmt --check, clippy -D warnings, test, script tests (node)
 just smoke   # start the process and verify health, log redaction, shutdown
 just run     # start locally
 ```

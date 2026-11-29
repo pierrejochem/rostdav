@@ -174,7 +174,7 @@ impl AppState {
         }
         let key = format!("mfa-challenge:{user_id}");
         self.inner
-            .mfa_limiter
+            .mfa_challenge_limiter
             .check(&key)
             .map_err(|retry_after_secs| MfaError::RateLimited { retry_after_secs })?;
         let device = self
@@ -216,7 +216,7 @@ impl AppState {
             })
             .await?;
         // every challenge counts, not only failures
-        self.inner.mfa_limiter.record_failure(&key);
+        self.inner.mfa_challenge_limiter.record_failure(&key);
         self.audit(
             &user.name,
             "mfa.challenge_created",

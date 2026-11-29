@@ -71,11 +71,6 @@ fn ticket(headers: &HeaderMap, token: &str) -> Option<String> {
         .and_then(|v| v.strip_prefix(&format!("{token}_")).map(str::to_owned))
 }
 
-/// Anonymous CSRF pair: cookie value, form value.
-fn csrf_pair(state: &AppState) -> (String, String) {
-    state.login_csrf_issue()
-}
-
 fn password_form(
     lang: Lang,
     state: &AppState,
@@ -84,7 +79,7 @@ fn password_form(
     status: StatusCode,
     err: Option<&str>,
 ) -> Response {
-    let (cookie, form) = csrf_pair(state);
+    let (cookie, form) = crate::session::login_csrf(state, headers);
     let err = err
         .map(|e| format!("<div class=\"notice\" role=\"alert\">{}</div>", esc(e)))
         .unwrap_or_default();
@@ -142,7 +137,7 @@ pub async fn view(
         Ok(path) => path,
         Err(e) => return error_page(lang, &token, &e),
     };
-    let (cookie, csrf) = csrf_pair(&state);
+    let (cookie, csrf) = crate::session::login_csrf(&state, &headers);
 
     let can_read = perms & 1 != 0;
     let mut rows = String::new();
