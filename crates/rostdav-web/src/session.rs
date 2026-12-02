@@ -32,7 +32,8 @@ pub fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
         .map(|(_, v)| v.to_owned())
 }
 
-fn is_https(headers: &HeaderMap) -> bool {
+/// The request reached the proxy over TLS (`X-Forwarded-Proto: https`).
+pub(crate) fn is_https(headers: &HeaderMap) -> bool {
     headers
         .get("x-forwarded-proto")
         .and_then(|v| v.to_str().ok())
