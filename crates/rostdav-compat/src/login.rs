@@ -12,7 +12,8 @@ use serde_json::json;
 
 use crate::{CompatConfig, json_response};
 
-/// Base URL for links handed to the app.
+/// Base URL for links handed to the app: `server.public_url`, else the `Host` of this request,
+/// with `https` when a TLS proxy says so in `X-Forwarded-Proto`.
 pub(crate) fn base_url(cfg: &CompatConfig, headers: &HeaderMap) -> Option<String> {
     if let Some(u) = &cfg.public_url {
         return Some(u.trim_end_matches('/').to_owned());
@@ -24,7 +25,12 @@ pub(crate) fn base_url(cfg: &CompatConfig, headers: &HeaderMap) -> Option<String
         && host
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'));
-    ok.then(|| format!("http://{host}"))
+    let https = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.eq_ignore_ascii_case("https"));
+    let scheme = if https { "https" } else { "http" };
+    ok.then(|| format!("{scheme}://{host}"))
 }
 
 pub async fn start(
