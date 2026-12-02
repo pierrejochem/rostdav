@@ -6096,6 +6096,34 @@ async fn enrolling_shows_a_qr_code_once() {
 }
 
 #[tokio::test]
+async fn the_qr_code_says_https_behind_a_tls_proxy() {
+    // Without `server.public_url` the address comes from the request; a proxy that
+    // terminates TLS says so with `X-Forwarded-Proto: https`.
+    let e = env().await;
+    let c = login(&e, "anna").await;
+    let csrf = page_csrf(&e, &c).await;
+    let o = origin();
+    let r = send(
+        &e,
+        "POST",
+        "/devices/phones/enroll",
+        &[
+            ("content-type", "application/x-www-form-urlencoded"),
+            ("cookie", &c),
+            ("origin", &o),
+            ("x-forwarded-proto", "https"),
+        ],
+        Body::from(form(&[("csrf", &csrf), ("password", PW)])),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let html = r.text();
+    let payload = between(&html, "<code class=\"enroll-payload\">", "</code>");
+    let want = format!("rustmfa://enroll?server=https%3A%2F%2F{HOST}&");
+    assert!(payload.starts_with(&want), "{payload}");
+}
+
+#[tokio::test]
 async fn the_sixth_enrollment_in_fifteen_minutes_is_429() {
     let e = env().await;
     let c = login(&e, "anna").await;

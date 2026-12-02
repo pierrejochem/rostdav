@@ -72,7 +72,7 @@ Template: [`rostdav.example.toml`](../rostdav.example.toml). Precedence: environ
 |---|---|---|
 | `server.listen` | Address and port | `127.0.0.1:8080` |
 | `server.trusted_proxies` | Addresses of reverse proxies whose `X-Forwarded-For` is believed (exact addresses, no ranges) | none |
-| `server.public_url` | Address users and apps use, e.g. `https://files.example.org` | from the request |
+| `server.public_url` | Address users and apps use, e.g. `https://files.example.org` | from the request (`Host`, and `https` when the proxy sends `X-Forwarded-Proto: https`) |
 | `storage.data_dir` | Data directory | `./data` |
 | `database.url` | Database file (`sqlite://<path>`; the file format is SQLite's) | `sqlite://<data_dir>/db/rostdav.sqlite` |
 | `limits.*`, `versioning.*`, `trash.*`, `audit.*`, `web.*` | Limits and retention, see [admin.md](admin.md) | |

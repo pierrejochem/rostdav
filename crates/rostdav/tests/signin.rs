@@ -113,6 +113,30 @@ fn ocs_headers(u: &str, p: &str) -> Vec<(&'static str, String)> {
 }
 
 #[tokio::test]
+async fn login_flow_links_say_https_behind_a_tls_proxy() {
+    // Without `server.public_url` the links come from the request; a proxy that
+    // terminates TLS says so with `X-Forwarded-Proto: https`.
+    let e = env().await;
+    let r = send(
+        &e,
+        "POST",
+        "/index.php/login/v2",
+        &[("x-forwarded-proto", "https".into())],
+        "",
+    )
+    .await;
+    assert_eq!(r.status, 200);
+    let j = r.json();
+    let login = j["login"].as_str().expect("login");
+    let poll = j["poll"]["endpoint"].as_str().expect("endpoint");
+    assert!(
+        login.starts_with("https://cloud.test/login/v2/flow/"),
+        "{login}"
+    );
+    assert_eq!(poll, "https://cloud.test/login/v2/poll");
+}
+
+#[tokio::test]
 async fn index_php_204_answers_no_content_like_the_reference() {
     let e = env().await;
     let r = send(&e, "GET", "/index.php/204", &[], "").await;

@@ -13,7 +13,7 @@ use serde::Deserialize;
 use crate::i18n::{Lang, t, tf};
 use crate::layout::esc;
 use crate::pages::error_response_to;
-use crate::session::{Authed, client_ip};
+use crate::session::{Authed, client_ip, is_https};
 use crate::ui;
 
 fn csrf_ok(state: &AppState, a: &Authed, given: &str) -> bool {
@@ -206,7 +206,8 @@ pub struct EnrollForm {
     code: String,
 }
 
-/// The address the phone should talk to: `server.public_url`, else the `Host` of this request.
+/// The address the phone should talk to: `server.public_url`, else the `Host` of this request,
+/// with `https` when a TLS proxy says so in `X-Forwarded-Proto`.
 fn server_url(state: &AppState, headers: &HeaderMap) -> Option<String> {
     if let Some(u) = state.public_url() {
         return Some(u.trim_end_matches('/').to_owned());
@@ -217,7 +218,8 @@ fn server_url(state: &AppState, headers: &HeaderMap) -> Option<String> {
         && host
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'));
-    ok.then(|| format!("http://{host}"))
+    let scheme = if is_https(headers) { "https" } else { "http" };
+    ok.then(|| format!("{scheme}://{host}"))
 }
 
 pub async fn enroll_submit(

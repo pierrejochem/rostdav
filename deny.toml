@@ -14,6 +14,10 @@ ignore = [
     # secret-dependent timing has nothing to leak. The server never signs with p256 (the signing
     # code is in the contract's test-vector tool). Look again when p256 0.14 is released.
     { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 via p256 0.13 in rustmfa-contract; verification of public data only" },
+    # chrono (unmaintained, no vulnerability, no maintained release to move to) is not used by Rostdav
+    # itself. It comes with turso_core and turso_ext (the database, ADR 0008) and with pdf_oxide
+    # (PDF text, ADR 0013). Look again when those move to jiff or time.
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained only; transitive via turso and pdf_oxide, not used by Rostdav directly" },
 ]
 
 [licenses]
