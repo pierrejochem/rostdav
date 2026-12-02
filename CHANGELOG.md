@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-02
+
 ### Fixed
 
 - **The RustMFA enrollment QR code and the Login Flow v2 links say `https://` behind a TLS proxy**: without `server.public_url` they were built as `http://<Host>` even when the proxy reported `X-Forwarded-Proto: https`, so the phone and the Nextcloud apps were sent to plain HTTP. They now use `https` when the proxy says so, like the `Secure` cookie flag already did. Setting `server.public_url` is still the recommended way.
