@@ -18,6 +18,7 @@ Until now only apps sign in (Basic with app password / account password, Login F
 | 11b | Sharing dialog, versions panel, details column (file ID, ETag), search |
 | 11c | **Administration**: users, server settings, security, event log, compatibility, status (everything also exists as CLI) |
 | 11d | Languages (German/English, texts in resource files), profile (display name, e-mail), data export |
+| 11e | Rename and move in the Files page: row menu, details panel, folder picker, drag and drop (`move.js`); form pages as fallback; a taken name asks before replacing |
 | M12 | Second factor (the sign-in gets a second step) |
 
 ### Browser sessions

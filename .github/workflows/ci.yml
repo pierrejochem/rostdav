@@ -31,7 +31,7 @@ jobs:
       - name: Tests
         run: cargo test --workspace
       - name: Script tests
-        run: node --test crates/rostdav-web/tests/js/phone.test.mjs
+        run: node --test crates/rostdav-web/tests/js/phone.test.mjs crates/rostdav-web/tests/js/move.test.mjs
       - name: Smoke-Test
         run: |
           cargo build

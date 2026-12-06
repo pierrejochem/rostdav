@@ -356,7 +356,7 @@ pub fn attachment(node: &rostdav_meta::Node, file: tokio::fs::File) -> Response 
     r
 }
 
-fn back_to(dir: &LogicalPath) -> String {
+pub(crate) fn back_to(dir: &LogicalPath) -> String {
     url_of("/files", dir)
 }
 
