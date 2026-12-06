@@ -201,7 +201,10 @@ impl AppState {
             .map_err(|retry_after_secs| MfaError::RateLimited { retry_after_secs })?;
         let name = validate(&input)?;
         let result = self.register_checked(&input, &name, ip).await;
-        if matches!(result, Err(MfaError::InvalidRequest(_))) {
+        if matches!(
+            result,
+            Err(MfaError::InvalidRequest(_) | MfaError::AttestationRejected(_))
+        ) {
             self.inner.mfa_limiter.record_failure(&key);
         }
         result
