@@ -19,10 +19,11 @@ use tokio_util::io::StreamReader;
 use crate::pages::parse_plain;
 use crate::session::Authed;
 
-fn api_error(e: &Error) -> Response {
+pub(crate) fn api_error(e: &Error) -> Response {
     let (status, msg) = match e {
         Error::NotFound => (StatusCode::NOT_FOUND, "not found"),
         Error::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+        Error::PreconditionFailed => (StatusCode::CONFLICT, "exists"),
         Error::AlreadyExists | Error::Conflict(_) => (StatusCode::CONFLICT, "conflict"),
         Error::QuotaExceeded => (StatusCode::INSUFFICIENT_STORAGE, "storage is full"),
         Error::TooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "too large"),
@@ -35,14 +36,14 @@ fn api_error(e: &Error) -> Response {
     json_response(status, &json!({ "error": msg }))
 }
 
-fn json_response(status: StatusCode, v: &serde_json::Value) -> Response {
+pub(crate) fn json_response(status: StatusCode, v: &serde_json::Value) -> Response {
     let mut r = (status, Json(v)).into_response();
     r.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     r
 }
 
-fn csrf_ok(state: &AppState, a: &Authed, headers: &HeaderMap) -> bool {
+pub(crate) fn csrf_ok(state: &AppState, a: &Authed, headers: &HeaderMap) -> bool {
     let given = headers
         .get("x-csrf-token")
         .and_then(|v| v.to_str().ok())
@@ -50,7 +51,7 @@ fn csrf_ok(state: &AppState, a: &Authed, headers: &HeaderMap) -> bool {
     state.web_check_csrf(a.session.id, given).is_ok()
 }
 
-fn forbidden() -> Response {
+pub(crate) fn forbidden() -> Response {
     json_response(StatusCode::FORBIDDEN, &json!({ "error": "forbidden" }))
 }
 

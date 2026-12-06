@@ -502,3 +502,17 @@ User (sign-in approvals)	Benutzer (Anmelde-Bestätigungen)
 Phone (signed requests)	Handy (signierte Anfragen)
 Revoke your only second factor?	Deinen einzigen zweiten Faktor widerrufen?
 This phone is your only second factor. Without it, signing in needs only the password, and WebDAV accepts it again. Enter your password to confirm.	Dieses Handy ist dein einziger zweiter Faktor. Ohne es genügt für die Anmeldung das Passwort, und WebDAV akzeptiert es wieder. Gib zur Bestätigung dein Passwort ein.
+Replace	Ersetzen
+Replace “{0}”?	„{0}“ ersetzen?
+An item with that name is already there. Replacing it deletes it permanently, without the trash.	Ein Eintrag mit diesem Namen ist schon da. Beim Ersetzen wird er endgültig gelöscht, ohne Papierkorb.
+Rename	Umbenennen
+Rename “{0}”	„{0}“ umbenennen
+New name	Neuer Name
+Move to	Verschieben nach
+Move to…	Verschieben nach…
+Move “{0}”	„{0}“ verschieben
+Move here	Hierher verschieben
+Destination: {0}	Ziel: {0}
+Up one folder	Eine Ebene höher
+No folders here.	Hier sind keine Ordner.
+Actions for {0}	Aktionen für {0}

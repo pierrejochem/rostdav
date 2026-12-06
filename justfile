@@ -12,7 +12,7 @@ check:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
-    node --test crates/rostdav-web/tests/js/phone.test.mjs
+    node --test crates/rostdav-web/tests/js/phone.test.mjs crates/rostdav-web/tests/js/move.test.mjs
 
 # Code formatieren
 fmt:

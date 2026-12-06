@@ -7,6 +7,7 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
 const APP_CSS: &str = include_str!("../static/app.css");
 const UPLOAD_JS: &str = include_str!("../static/upload.js");
+const MOVE_JS: &str = include_str!("../static/move.js");
 const COPY_JS: &str = include_str!("../static/copy.js");
 const PHONE_JS: &str = include_str!("../static/phone.js");
 const PASSWORD_JS: &str = include_str!("../static/password.js");
@@ -419,6 +420,7 @@ pub async fn static_file(
         "app.css" => (APP_CSS.as_bytes(), "text/css; charset=utf-8"),
         "upload.js" => (UPLOAD_JS.as_bytes(), "text/javascript; charset=utf-8"),
         "favicon.svg" => (favicon.as_bytes(), "image/svg+xml"),
+        "move.js" => (MOVE_JS.as_bytes(), "text/javascript; charset=utf-8"),
         "copy.js" => (COPY_JS.as_bytes(), "text/javascript; charset=utf-8"),
         "phone.js" => (PHONE_JS.as_bytes(), "text/javascript; charset=utf-8"),
         "password.js" => (PASSWORD_JS.as_bytes(), "text/javascript; charset=utf-8"),

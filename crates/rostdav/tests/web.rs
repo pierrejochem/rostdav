@@ -425,6 +425,8 @@ async fn csrf_and_origin_are_required_for_every_post() {
     for (uri, fields) in [
         ("/action/mkdir", vec![("dir", ""), ("name", "X")]),
         ("/action/delete", vec![("path", "X")]),
+        ("/action/rename", vec![("path", "X"), ("name", "Y")]),
+        ("/action/move", vec![("path", "X"), ("dest", "")]),
         ("/logout", vec![]),
     ] {
         // missing, forged and another session's token
@@ -6427,4 +6429,168 @@ async fn the_sign_in_approval_limit_comes_from_the_configuration() {
     let state = rostdav::build_state(&cfg).await.expect("state");
     let m = state.mfa_cfg();
     assert_eq!((m.challenge_limit, m.challenge_limit_window_secs), (7, 180));
+}
+
+#[tokio::test]
+async fn rename_and_move_through_pages_and_the_api() {
+    let e = env().await;
+    let c = login(&e, "anna").await;
+    let csrf = page_csrf(&e, &c).await;
+    for d in ["Docs", "Archive"] {
+        let r = post_form(
+            &e,
+            "/action/mkdir",
+            &c,
+            &[("csrf", &csrf), ("dir", ""), ("name", d)],
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::SEE_OTHER);
+    }
+    let r = upload(
+        &e,
+        &c,
+        &[
+            ("csrf", None, &csrf),
+            ("dir", None, "Docs"),
+            ("file", Some("a.txt"), "aaa"),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+
+    // the rows carry what move.js needs, and the row menu links to the pages
+    let list = get(&e, "/files/Docs", &c).await.text();
+    assert!(list.contains("data-path=\"Docs/a.txt\""), "{list}");
+    assert!(list.contains("draggable=\"true\""));
+    assert!(list.contains("/action/rename?path=Docs%2Fa.txt"));
+    assert!(list.contains("/static/move.js"));
+
+    // rename: form page, then post
+    let q = get(&e, "/action/rename?path=Docs%2Fa.txt", &c).await;
+    assert_eq!(q.status, StatusCode::OK);
+    assert!(q.text().contains("Rename “a.txt”"));
+    let r = post_form(
+        &e,
+        "/action/rename",
+        &c,
+        &[("csrf", &csrf), ("path", "Docs/a.txt"), ("name", " b.txt ")],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.text());
+    assert_eq!(r.h("location"), "/files/Docs");
+    assert_eq!(get(&e, "/download/Docs/b.txt", &c).await.body, b"aaa");
+    assert_eq!(
+        get(&e, "/download/Docs/a.txt", &c).await.status,
+        StatusCode::NOT_FOUND
+    );
+    // a name the rules refuse
+    let r = post_form(
+        &e,
+        "/action/rename",
+        &c,
+        &[("csrf", &csrf), ("path", "Docs/b.txt"), ("name", "a/b")],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+
+    // move: the picker lists folders and offers "Move here"
+    let q = get(&e, "/action/move?path=Docs%2Fb.txt&dest=", &c).await;
+    assert_eq!(q.status, StatusCode::OK);
+    let html = q.text();
+    assert!(html.contains("Move “b.txt”"));
+    assert!(html.contains("Archive"));
+    let r = post_form(
+        &e,
+        "/action/move",
+        &c,
+        &[("csrf", &csrf), ("path", "Docs/b.txt"), ("dest", "Archive")],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.text());
+    assert_eq!(r.h("location"), "/files/Archive");
+    assert_eq!(get(&e, "/download/Archive/b.txt", &c).await.body, b"aaa");
+
+    // the API: needs the token, moves into a folder, answers 409 "exists" for a taken name
+    let body = r#"{"from":"Archive/b.txt","to":"Docs"}"#;
+    assert_eq!(
+        json_post(&e, "/web/move", &c, None, body).await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        json_post(&e, "/web/move", &c, Some(&csrf), body)
+            .await
+            .status,
+        StatusCode::OK
+    );
+    assert_eq!(get(&e, "/download/Docs/b.txt", &c).await.body, b"aaa");
+    let r = upload(
+        &e,
+        &c,
+        &[
+            ("csrf", None, &csrf),
+            ("dir", None, "Archive"),
+            ("file", Some("b.txt"), "new"),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    let r = json_post(
+        &e,
+        "/web/move",
+        &c,
+        Some(&csrf),
+        r#"{"from":"Docs/b.txt","to":"Archive"}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    assert!(r.text().contains("exists"));
+    assert_eq!(get(&e, "/download/Docs/b.txt", &c).await.body, b"aaa");
+
+    // the form asks before it replaces, and replaces only when told to
+    let r = post_form(
+        &e,
+        "/action/move",
+        &c,
+        &[("csrf", &csrf), ("path", "Docs/b.txt"), ("dest", "Archive")],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert!(r.text().contains("Replace “b.txt”?"));
+    assert_eq!(get(&e, "/download/Archive/b.txt", &c).await.body, b"new");
+    let r = post_form(
+        &e,
+        "/action/move",
+        &c,
+        &[
+            ("csrf", &csrf),
+            ("path", "Docs/b.txt"),
+            ("dest", "Archive"),
+            ("overwrite", "1"),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(get(&e, "/download/Archive/b.txt", &c).await.body, b"aaa");
+
+    // a folder cannot go into itself
+    let r = json_post(
+        &e,
+        "/web/move",
+        &c,
+        Some(&csrf),
+        r#"{"from":"Docs","to":"Docs"}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    // another user cannot reach it
+    let cb = login(&e, "bob").await;
+    let r = json_post(
+        &e,
+        "/web/move",
+        &cb,
+        Some(&page_csrf(&e, &cb).await),
+        r#"{"from":"Archive/b.txt","to":""}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
 }

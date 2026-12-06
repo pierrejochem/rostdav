@@ -189,8 +189,37 @@ async fn browse(State(state): State<AppState>, a: Authed, raw: String, q: FilesQ
         } else {
             String::new()
         };
+        // own rows can be dragged (move.js) and have the row menu; mounts and shared trees do not
+        let (attrs, menu) = match Name::parse(&r.name) {
+            Ok(n) if r.own => {
+                let full = path.join(&n);
+                let kind = if r.node.kind == NodeKind::Dir {
+                    "dir"
+                } else {
+                    "file"
+                };
+                let q = esc(&enc(&plain(&full)));
+                (
+                    format!(
+                        " draggable=\"true\" data-path=\"{}\" data-kind=\"{kind}\"",
+                        esc(&plain(&full))
+                    ),
+                    format!(
+                        "<details class=\"pop rowmenu\"><summary class=\"button\" aria-label=\"{}\">\u{22ef}</summary>\
+                         <div class=\"popover\"><a href=\"/action/rename?path={q}\">{}</a>\
+                         <a href=\"/action/move?path={q}\">{}</a>\
+                         <a class=\"danger\" href=\"/action/delete?path={q}\">{}</a></div></details>",
+                        esc(&tf(lang, "Actions for {0}", &[&r.name])),
+                        esc(&t(lang, "Rename")),
+                        esc(&t(lang, "Move to…")),
+                        esc(&t(lang, "Delete")),
+                    ),
+                )
+            }
+            _ => (String::new(), String::new()),
+        };
         body_rows.push_str(&format!(
-            "<tr{cur}><td><a class=\"name\" href=\"{}\">{}<span>{}</span></a></td><td class=\"hide\">{}</td><td>{}</td><td>{chip}</td></tr>",
+            "<tr{cur}{attrs}><td><a class=\"name\" href=\"{}\">{}<span>{}</span></a></td><td class=\"hide\">{}</td><td>{}</td><td>{chip}</td><td class=\"rowact\">{menu}</td></tr>",
             esc(&row_link(&path, r, &q.q)),
             tile(&r.node),
             esc(&r.name),
@@ -242,11 +271,12 @@ async fn browse(State(state): State<AppState>, a: Authed, raw: String, q: FilesQ
             )
         };
         format!(
-            "<table><thead><tr>{}{}{}<th>{}</th></tr></thead><tbody>{body_rows}</tbody></table>",
+            "<table><thead><tr>{}{}{}<th>{}</th><th class=\"rowact\"><span class=\"sr\">{}</span></th></tr></thead><tbody>{body_rows}</tbody></table>",
             head("name", "Name"),
             head("size", "Size"),
             head("modified", "Modified"),
-            esc(&t(lang, "Sharing"))
+            esc(&t(lang, "Sharing")),
+            esc(&t(lang, "Actions"))
         )
     };
 
@@ -338,7 +368,7 @@ async fn browse(State(state): State<AppState>, a: Authed, raw: String, q: FilesQ
         filelist = esc(&t(lang, "File list")),
     );
     let opts = Opts {
-        script: Some("upload.js"),
+        script: Some("upload.js move.js"),
         toolbar: Some(&toolbar),
         bare_main: true,
     };
@@ -384,6 +414,14 @@ async fn details_panel(
         buttons.push_str(&format!(
             "<a class=\"button\" href=\"/share?path={q}\">{}</a>",
             esc(&t(lang, "Share"))
+        ));
+    }
+    if own {
+        buttons.push_str(&format!(
+            "<a class=\"button\" href=\"/action/rename?path={q}\">{}</a>\
+             <a class=\"button\" href=\"/action/move?path={q}\">{}</a>",
+            esc(&t(lang, "Rename")),
+            esc(&t(lang, "Move to…"))
         ));
     }
     buttons.push_str(&format!(

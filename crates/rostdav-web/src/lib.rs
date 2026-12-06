@@ -10,6 +10,7 @@ mod layout;
 mod links;
 mod login_page;
 mod more;
+mod moving;
 mod pages;
 mod pages_more;
 mod phone_step;
@@ -48,6 +49,15 @@ pub fn router() -> Router<AppState> {
             "/action/delete",
             get(pages::delete_confirm).post(pages::delete),
         )
+        .route(
+            "/action/rename",
+            get(moving::rename_page).post(moving::rename),
+        )
+        .route(
+            "/action/move",
+            get(moving::move_page).post(moving::move_submit),
+        )
+        .route("/web/move", post(moving::api_move))
         .route("/trash", get(pages_more::trash))
         .route("/trash/restore", post(pages_more::trash_restore))
         .route(
