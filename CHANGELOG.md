@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-06
+
+### Fixed
+
+- **The row menu on the Files page is no longer cut off**: the `⋯` menu with Rename, Move to… and Delete opened inside the scrolling file list and was clipped, so it was hardly visible. It now opens sideways inside the row. On phones the row menu is hidden; Rename and Move to… are in the sheet of the selected item.
+
 ## [0.13.0] - 2026-12-06
 
 ### Added
