@@ -3411,7 +3411,7 @@ dependencies = [
 [[package]]
 name = "rustmfa-contract"
 version = "0.1.0"
-source = "git+https://github.com/pierrejochem/rostdav-mfa?rev=95e66f48a4f628ed36d80106cfbf061eac543f85#95e66f48a4f628ed36d80106cfbf061eac543f85"
+source = "git+https://github.com/pierrejochem/rostdav-mfa?rev=c5264502718b591e946271a81fcbbfc8e0b91e79#c5264502718b591e946271a81fcbbfc8e0b91e79"
 dependencies = [
  "base64 0.22.1",
  "p256",
