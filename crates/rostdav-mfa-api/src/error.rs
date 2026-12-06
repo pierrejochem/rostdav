@@ -19,6 +19,24 @@ impl From<MfaError> for ApiError {
     }
 }
 
+impl ApiError {
+    /// The `error.code` of the response body.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::TooLarge => "INVALID_REQUEST",
+            Self::Mfa(e) => e.code(),
+        }
+    }
+
+    /// The `error.message` of the response body; never holds a secret.
+    pub fn message(&self) -> &'static str {
+        match self {
+            Self::TooLarge => "The request body is too large.",
+            Self::Mfa(e) => e.message(),
+        }
+    }
+}
+
 fn body(code: &str, message: &str) -> Json<serde_json::Value> {
     Json(json!({ "error": { "code": code, "message": message } }))
 }
@@ -28,7 +46,7 @@ impl IntoResponse for ApiError {
         match self {
             Self::TooLarge => (
                 StatusCode::PAYLOAD_TOO_LARGE,
-                body("INVALID_REQUEST", "The request body is too large."),
+                body(self.code(), self.message()),
             )
                 .into_response(),
             Self::Mfa(e) => {

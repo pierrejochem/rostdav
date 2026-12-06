@@ -1143,3 +1143,42 @@ async fn register_with_an_unknown_field_is_rejected_and_keeps_the_token() {
     let r = send(&h.app, post(&body)).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
 }
+
+/// A registration body for `token` whose attestation is from a key outside the hardware.
+fn software_attested_body(h: &Harness, token: &str) -> Value {
+    let f = testkit::fixture(Opts {
+        attestation_level: 0,
+        keymaster_level: 0,
+        challenge: sha256(token.as_bytes()),
+        ..live()
+    });
+    h.st.set_attestation_roots_for_tests(vec![f.root.clone()]);
+    json!({
+        "enroll_token": token, "device_name": "Pixel 8",
+        "request_public_key": testkit::spki_b64(&testkit::fixed_key()),
+        "approval_public_key": f.approval_spki, "key_algorithm": "ES256",
+        "attestation_chain": f.chain, "push_channel": "fcm", "push_token": "t",
+    })
+}
+
+fn register_request(body: impl Into<Body>) -> Request<Body> {
+    Request::builder()
+        .method("POST")
+        .uri("/api/v1/devices/register")
+        .body(body.into())
+        .expect("req")
+}
+
+#[tokio::test]
+async fn a_refused_attestation_is_attestation_rejected() {
+    let h = harness().await;
+    let anna = testkit::add_user(&h.st, "anna").await;
+    let token = h.st.mfa_create_enroll_token(&anna).await.expect("t").token;
+    let body = software_attested_body(&h, &token);
+    let r = send(&h.app, register_request(body.to_string())).await;
+    assert_eq!(
+        error_of(&r),
+        (StatusCode::BAD_REQUEST, "ATTESTATION_REJECTED".into())
+    );
+    assert_eq!(r.body["error"]["message"], "key is not hardware backed");
+}

@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **A phone whose key attestation is refused gets its own error code**: registration answers `ATTESTATION_REJECTED` (HTTP 400) instead of `INVALID_REQUEST`, with the same reason as before, so the RustMFA app can say that the phone was refused and a new QR code will not help. The refusal still uses up the enrollment token and still counts for the per-address limit. Key rotation keeps `INVALID_REQUEST`.
+- **Every refused phone registration is logged**: one `info` line "device registration refused" with the error code and the reason, for a malformed or oversized body, a bad field, a wrong token, a refused attestation and the rate limit. Before, an administrator saw nothing when a phone could not be registered. The line holds no token, key, push token, device name or address.
+
 ## [0.12.1] - 2026-12-02
 
 ### Fixed

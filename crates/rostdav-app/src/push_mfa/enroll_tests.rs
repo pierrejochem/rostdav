@@ -58,6 +58,13 @@ fn invalid_reason<T: std::fmt::Debug>(r: Result<T, MfaError>) -> &'static str {
     }
 }
 
+fn attestation_reason<T: std::fmt::Debug>(r: Result<T, MfaError>) -> &'static str {
+    match r {
+        Err(MfaError::AttestationRejected(why)) => why,
+        other => panic!("expected AttestationRejected, got {other:?}"),
+    }
+}
+
 #[tokio::test]
 async fn enrollment_happy_path_creates_an_active_device() {
     let (_d, st) = state().await;
@@ -252,7 +259,7 @@ async fn software_attestation_is_rejected_and_burns_the_token() {
     });
     st.set_attestation_roots_for_tests(vec![f.root.clone()]);
     let r = st.mfa_register_device(input(&token, &f), IP).await;
-    assert_eq!(invalid_reason(r), "key is not hardware backed");
+    assert_eq!(attestation_reason(r), "key is not hardware backed");
     assert!(
         st.inner
             .db
@@ -283,7 +290,10 @@ async fn attestation_for_another_token_is_rejected() {
     });
     st.set_attestation_roots_for_tests(vec![f.root.clone()]);
     let r = st.mfa_register_device(input(&token, &f), IP).await;
-    assert_eq!(invalid_reason(r), "attestation challenge does not match");
+    assert_eq!(
+        attestation_reason(r),
+        "attestation challenge does not match"
+    );
     assert!(
         st.inner
             .db
@@ -310,7 +320,7 @@ async fn untrusted_root_is_rejected_by_default() {
     // no test roots set: the pinned Google roots apply, and a synthetic chain does not reach them
     let r = st.mfa_register_device(input(&token, &f), IP).await;
     assert_eq!(
-        invalid_reason(r),
+        attestation_reason(r),
         "attestation chain does not end in a trusted root"
     );
 }
@@ -447,6 +457,36 @@ async fn registration_is_rate_limited_per_address_after_failures() {
         st.mfa_register_device(input(&token, &f), other)
             .await
             .is_ok()
+    );
+}
+
+#[tokio::test]
+async fn refused_attestations_count_for_the_rate_limit() {
+    let (_d, st) = state().await;
+    let anna = add_user(&st, "anna").await;
+    for _ in 0..5 {
+        let token = st
+            .mfa_create_enroll_token(&anna)
+            .await
+            .expect("token")
+            .token;
+        let soft = fixture(Opts {
+            attestation_level: 0,
+            keymaster_level: 0,
+            challenge: sha256(token.as_bytes()),
+            ..opts()
+        });
+        st.set_attestation_roots_for_tests(vec![soft.root.clone()]);
+        let r = st.mfa_register_device(input(&token, &soft), IP).await;
+        assert_eq!(attestation_reason(r), "key is not hardware backed");
+    }
+    // a good registration (bob: anna has used her five tokens) from the same address is blocked
+    let bob = add_user(&st, "bob").await;
+    let (token, f) = enrollable(&st, &bob).await;
+    let blocked = st.mfa_register_device(input(&token, &f), IP).await;
+    assert!(
+        matches!(blocked, Err(MfaError::RateLimited { .. })),
+        "{blocked:?}"
     );
 }
 

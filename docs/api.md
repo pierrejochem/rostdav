@@ -66,7 +66,8 @@ Creating an enrollment token is a web-session route and not part of this API yet
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | Malformed body, unknown field, bad query, bad key or signature encoding, failed attestation |
+| 400 | `INVALID_REQUEST` | Malformed body, unknown field, bad query, bad key or signature encoding, invalid or expired enrollment token, failed attestation on `rotate-key` |
+| 400 | `ATTESTATION_REJECTED` | Registration only: the key attestation was refused (for example a key outside the hardware); the message says why, and a new token does not help |
 | 401 | `UNAUTHENTICATED` | Missing, malformed or wrong signature, stale timestamp, replayed nonce, unknown phone, disabled account |
 | 403 | `DEVICE_NOT_AUTHORIZED` | The approval signature does not verify, or the request names another phone |
 | 403 | `DEVICE_REVOKED` | The phone was revoked (shown only to a caller whose request signature verified) |
