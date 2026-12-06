@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-06
+
 ### Added
 
 - **Rename and move in the web interface**: the Files page has Rename and "Move to…" in the details panel and in a menu on each row. "Move to…" is a folder picker. Rows can also be dragged onto a folder or onto a folder in the breadcrumb (`/static/move.js`); both work without scripts through `/action/rename` and `/action/move`. A name that is taken is not replaced silently: the page asks, and says that replacing deletes the old item for good. Shares, versions and favorites stay with the moved item. New: `POST /web/move`.
