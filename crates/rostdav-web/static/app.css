@@ -362,9 +362,13 @@ a.name>span{min-width:0}
 /* row menu and drag and drop move on the Files page */
 td.rowact,th.rowact{width:1%;white-space:nowrap;text-align:right}
 .rowmenu>summary{padding:2px 10px;min-height:0}
-.rowmenu .popover{width:200px;padding:8px;gap:2px}
-.rowmenu .popover a{display:block;padding:8px 10px;border-radius:10px}
+/* The listing clips what sticks out of it (overflow, and backdrop-filter holds fixed boxes), so the
+   menu opens sideways into the row itself: three links in a line, left of the button. */
+details.pop.rowmenu .popover{position:absolute;top:50%;right:calc(100% + 6px);bottom:auto;transform:translateY(-50%);flex-direction:row;align-items:center;width:auto;max-width:none;padding:4px;gap:2px;border-radius:14px;white-space:nowrap}
+details.pop.rowmenu .popover a{display:block;padding:8px 12px;border-radius:10px;font-size:14px}
 tr[draggable=true]{cursor:grab}
 tr.drop-target,.crumbs a.drop-target{outline:2px solid var(--accent,#c2562b);outline-offset:-2px;border-radius:8px}
 ul.picker{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:4px}
 ul.picker a{display:block;padding:10px 12px;border-radius:10px}
+/* phones: the list scrolls and would cut the menu off; Rename and Move to… are in the sheet of the selected item */
+@media (max-width:760px){td.rowact,th.rowact{display:none}}
