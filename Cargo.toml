@@ -62,7 +62,7 @@ chacha20poly1305 = "0.11"
 hmac = "0.13"
 # Push sign-in approval (ADR 0014)
 # Shared signing formats and test vectors, pinned by revision (ADR 0014, "Dependencies").
-rustmfa-contract = { git = "https://github.com/pierrejochem/rostdav-mfa", rev = "c5264502718b591e946271a81fcbbfc8e0b91e79" }
+rustmfa-contract = { git = "https://github.com/pierrejochem/rostdav-mfa", rev = "f98e1ad40201b6d9b5d06c922962d032426d7d8a" }
 x509-cert = { version = "0.3", default-features = false }
 der = { version = "0.8", features = ["alloc", "oid", "derive"] }
 ring = { version = "0.17", default-features = false, features = ["alloc"] }
