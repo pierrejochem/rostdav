@@ -243,7 +243,12 @@ impl AppState {
                 &sha256(format!("rotate:{device_id}:{request_pub}").as_bytes()),
                 &self.attestation_roots(),
                 now_secs(),
-            )?,
+            )
+            // the contract has ATTESTATION_REJECTED for registration only
+            .map_err(|e| match e {
+                MfaError::AttestationRejected(why) => MfaError::InvalidRequest(why),
+                other => other,
+            })?,
             AttestationPolicy::Off => AttestationResult {
                 hardware_backed: false,
                 strongbox: false,

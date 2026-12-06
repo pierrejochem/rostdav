@@ -40,7 +40,7 @@ pub struct AttestationResult {
 }
 
 fn invalid(reason: &'static str) -> MfaError {
-    MfaError::InvalidRequest(reason)
+    MfaError::AttestationRejected(reason)
 }
 
 /// Checks an attestation chain.
@@ -279,8 +279,8 @@ mod tests {
 
     fn reason(r: Result<AttestationResult, MfaError>) -> &'static str {
         match r {
-            Err(MfaError::InvalidRequest(why)) => why,
-            other => panic!("expected InvalidRequest, got {other:?}"),
+            Err(MfaError::AttestationRejected(why)) => why,
+            other => panic!("expected AttestationRejected, got {other:?}"),
         }
     }
 
@@ -410,10 +410,10 @@ mod tests {
     fn rejects_chain_in_the_wrong_order() {
         let mut f = fixture(Opts::default());
         f.chain.swap(0, 1);
-        assert!(matches!(verify(&f), Err(MfaError::InvalidRequest(_))));
+        assert!(matches!(verify(&f), Err(MfaError::AttestationRejected(_))));
         f.chain.swap(0, 1);
         f.chain[1] = STANDARD.encode(&f.leaf_der);
-        assert!(matches!(verify(&f), Err(MfaError::InvalidRequest(_))));
+        assert!(matches!(verify(&f), Err(MfaError::AttestationRejected(_))));
     }
 
     #[test]
