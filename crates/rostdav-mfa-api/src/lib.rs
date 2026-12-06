@@ -111,7 +111,23 @@ struct RegisterBody {
     push_token: String,
 }
 
+/// Registers a phone. Every refusal is logged once, with its code and reason, so an
+/// administrator can see why a phone was turned away; the address, token, keys and name stay out.
 async fn register(State(state): State<AppState>, req: Request) -> Result<Response, ApiError> {
+    register_device(state, req).await.inspect_err(|e| {
+        // an internal failure is logged at error level where it happens, not as a refusal
+        if matches!(e, ApiError::Mfa(MfaError::Internal(_))) {
+            return;
+        }
+        tracing::info!(
+            code = e.code(),
+            reason = e.message(),
+            "device registration refused"
+        );
+    })
+}
+
+async fn register_device(state: AppState, req: Request) -> Result<Response, ApiError> {
     let ip = req
         .extensions()
         .get::<ClientIp>()
