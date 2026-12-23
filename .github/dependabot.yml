@@ -54,3 +54,10 @@ updates:
       interval: monthly
     commit-message:
       prefix: "docker"
+
+  - package-ecosystem: npm
+    directory: /scripts/verify
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "deps(verify)"
