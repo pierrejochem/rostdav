@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "description": "UI checks run by `just verify` against the container image",
-  "devDependencies": { "playwright": "1.56.1" }
+  "devDependencies": { "playwright": "1.66.1" }
 }
