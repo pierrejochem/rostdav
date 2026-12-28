@@ -1237,7 +1237,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2446,7 +2446,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2495,7 +2495,7 @@ dependencies = [
  "flate2",
  "log",
  "memchr",
- "quick-xml",
+ "quick-xml 0.42.0",
  "serde",
  "serde_json",
  "thiserror",
@@ -2639,7 +2639,7 @@ dependencies = [
  "nom 8.0.0",
  "office_oxide",
  "phf",
- "quick-xml",
+ "quick-xml 0.42.0",
  "regex",
  "serde",
  "serde_json",
@@ -2952,6 +2952,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3188,7 +3197,7 @@ dependencies = [
  "http-body-util",
  "httpdate",
  "percent-encoding",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rostdav-app",
  "rostdav-compat",
  "rostdav-core",
@@ -3224,7 +3233,7 @@ dependencies = [
  "office_oxide",
  "pdf_oxide",
  "qrcode",
- "quick-xml",
+ "quick-xml 0.43.0",
  "ring",
  "rostdav-core",
  "rostdav-meta",
@@ -3275,7 +3284,7 @@ dependencies = [
  "httpdate",
  "mime_guess",
  "percent-encoding",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rostdav-app",
  "rostdav-core",
  "rostdav-meta",
@@ -3394,7 +3403,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3407,7 +3416,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4067,10 +4076,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.5",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
